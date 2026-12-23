@@ -1,6 +1,6 @@
 # Kindle weather dashboard
 
-Renders a 1072x1448 greyscale PNG (Kindle Paperwhite 4) from Open-Meteo every 30 minutes
+Renders a 1072x1448 greyscale PNG (Kindle Paperwhite 4) from Open-Meteo every hour (at :40, ready for the Kindle at :00)
 via GitHub Actions and publishes it to GitHub Pages at:
 
     https://<your-username>.github.io/<repo-name>/dash.png

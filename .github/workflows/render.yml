@@ -1,7 +1,7 @@
 name: Render dashboard
 on:
   schedule:
-    - cron: "*/30 * * * *"   # every 30 min (GitHub may delay scheduled runs a few minutes)
+    - cron: "40 * * * *"   # hourly at :40 so a fresh image is ready before the Kindle refreshes at :00 (GitHub can start runs late)
   workflow_dispatch:
 permissions:
   contents: read
