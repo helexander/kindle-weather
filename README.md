@@ -9,7 +9,8 @@ via GitHub Actions and publishes it to GitHub Pages at:
 1. Create a new public GitHub repo and push this folder to it.
 2. Repo Settings > Pages > Source: **GitHub Actions**.
 3. Actions tab > "Render dashboard" > **Run workflow** once to publish the first image.
-4. Change location in `.github/workflows/render.yml` (LOCATION_NAME, LATITUDE, LONGITUDE, TIMEZONE).
+4. Location lives in `location.json`. The Kindle updates it automatically (IP geolocation via ipinfo.io,
+   sent as a `repository_dispatch` event). Edit the file by hand to pin a location.
 
 ## Local preview
     pip install pillow

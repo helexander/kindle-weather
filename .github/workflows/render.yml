@@ -3,30 +3,50 @@ on:
   schedule:
     - cron: "40 * * * *"   # hourly at :40 so a fresh image is ready before the Kindle refreshes at :00 (GitHub can start runs late)
   workflow_dispatch:
+  repository_dispatch:
+    types: [location]       # sent by the Kindle when its location changes
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   render:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to save location.json
+      pages: write
+      id-token: write
     environment:
       name: github-pages
     steps:
       - uses: actions/checkout@v4
+      - name: Save new location from the Kindle
+        if: github.event_name == 'repository_dispatch'
+        env:
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          p = json.loads(os.environ["PAYLOAD"])
+          loc = {"name": str(p["name"])[:40], "latitude": round(float(p["latitude"]), 4),
+                 "longitude": round(float(p["longitude"]), 4), "timezone": str(p["timezone"])[:64]}
+          assert -90 <= loc["latitude"] <= 90 and -180 <= loc["longitude"] <= 180
+          open("location.json", "w").write(json.dumps(loc) + "\n")
+          print(loc)
+          EOF
+          if ! git diff --quiet location.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Location: $(python3 -c 'import json;print(json.load(open("location.json"))["name"])')"
+            git push
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install pillow tzdata
       - run: python dashboard.py
         env:
-          LOCATION_NAME: Singapore
-          LATITUDE: "1.3521"
-          LONGITUDE: "103.8198"
-          TIMEZONE: Asia/Singapore
           OUTPUT: out/dash.png
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -36,6 +56,7 @@ jobs:
   # GitHub disables scheduled workflows in public repos after 60 days with no
   # commits. If the last commit is over 45 days old, push an empty one.
   keepalive:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: write

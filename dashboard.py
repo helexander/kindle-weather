@@ -5,7 +5,8 @@ Usage:
   python dashboard.py                 # fetch live data, write out/dash.png
   python dashboard.py --sample        # use sample_data.json (offline preview)
 
-Config via environment variables (defaults: Singapore, Kindle Paperwhite 4):
+Location comes from location.json (the Kindle updates it via repository_dispatch).
+Config via environment variables (override location.json; size defaults to Paperwhite 4):
   LOCATION_NAME, LATITUDE, LONGITUDE, TIMEZONE, WIDTH, HEIGHT, OUTPUT
 """
 import argparse
@@ -23,10 +24,16 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 FONTS = HERE / "fonts"
 
-NAME = os.environ.get("LOCATION_NAME", "Singapore")
-LAT = float(os.environ.get("LATITUDE", "1.3521"))
-LON = float(os.environ.get("LONGITUDE", "103.8198"))
-TZ = os.environ.get("TIMEZONE", "Asia/Singapore")
+# Location: env vars win, then location.json (updated by the Kindle), then Singapore.
+_loc = {"name": "Singapore", "latitude": 1.3521, "longitude": 103.8198, "timezone": "Asia/Singapore"}
+try:
+    _loc.update(json.loads((HERE / "location.json").read_text()))
+except (FileNotFoundError, ValueError):
+    pass
+NAME = os.environ.get("LOCATION_NAME") or _loc["name"]
+LAT = float(os.environ.get("LATITUDE") or _loc["latitude"])
+LON = float(os.environ.get("LONGITUDE") or _loc["longitude"])
+TZ = os.environ.get("TIMEZONE") or _loc["timezone"]
 W = int(os.environ.get("WIDTH", "1072"))   # Paperwhite 4 native portrait
 H = int(os.environ.get("HEIGHT", "1448"))
 OUTPUT = Path(os.environ.get("OUTPUT", HERE / "out" / "dash.png"))
@@ -236,7 +243,7 @@ def render(data, now):
 
     # Hourly strip: next 7 slots, 3 hours apart, from the next whole hour
     times = [datetime.fromisoformat(t).replace(tzinfo=tz) for t in hourly["time"]]
-    start = next(i for i, t in enumerate(times) if t > now)
+    start = next((i for i, t in enumerate(times) if t > now), max(0, len(times) - 19))
     idx = [start + 3 * n for n in range(7) if start + 3 * n < len(times)]
     colw = (W - 2 * M) / 7
     for n, i in enumerate(idx):
