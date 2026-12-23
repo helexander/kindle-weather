@@ -1,0 +1,34 @@
+name: Render dashboard
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 min (GitHub may delay scheduled runs a few minutes)
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow tzdata
+      - run: python dashboard.py
+        env:
+          LOCATION_NAME: Singapore
+          LATITUDE: "1.3521"
+          LONGITUDE: "103.8198"
+          TIMEZONE: Asia/Singapore
+          OUTPUT: out/dash.png
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - uses: actions/deploy-pages@v4
